@@ -1,13 +1,6 @@
 [toolchain]
 channel = "1.97.1"
 components = ["rustfmt", "clippy"]
-npm run buld
-565ms
-npm warn config production Use `--omit=dev` instead.
-npm error Missing script: "buld"
-
-npm error
-npm error Did you mean this?
 npm error   npm run build # run the "build" package script
 npm error
 npm error To see a list of scripts, run:
