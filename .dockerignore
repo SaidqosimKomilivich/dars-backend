@@ -1,0 +1,11 @@
+target
+**/target
+*.rs.bk
+*.log
+Cargo.lock
+.git
+.gitignore
+.env
+.env.example
+.DS_Store
+*~
