@@ -1,0 +1,85 @@
+use actix_web::{web, HttpResponse};
+use serde::Deserialize;
+use sqlx::{PgPool, Row};
+
+use crate::{
+    errors::AppError,
+    extractors::jwt::AuthenticatedAdmin,
+    models::ApiResponse,
+};
+
+#[derive(Deserialize)]
+pub struct UpdateSettingsDto {
+    pub site_name: Option<String>,
+    pub maintenance_mode: Option<bool>,
+}
+
+/// GET /api/v1/public/settings
+pub async fn get_public_settings(pool: web::Data<PgPool>) -> Result<HttpResponse, AppError> {
+    let rows = sqlx::query(
+        "SELECT key, value FROM settings WHERE is_public = TRUE OR key IN ('site_name', 'maintenance_mode')"
+    )
+    .fetch_all(pool.get_ref())
+    .await?;
+
+    let mut map = serde_json::Map::new();
+    for row in rows {
+        let key: String = row.get("key");
+        let val: serde_json::Value = row.get("value");
+        map.insert(key, val);
+    }
+
+    Ok(HttpResponse::Ok().json(ApiResponse::success(map, "Public sozlamalar")))
+}
+
+/// GET /api/v1/admin/settings
+pub async fn get_admin_settings(
+    pool: web::Data<PgPool>,
+    _admin: AuthenticatedAdmin,
+) -> Result<HttpResponse, AppError> {
+    let rows = sqlx::query(
+        "SELECT key, value FROM settings"
+    )
+    .fetch_all(pool.get_ref())
+    .await?;
+
+    let mut map = serde_json::Map::new();
+    for row in rows {
+        let key: String = row.get("key");
+        let val: serde_json::Value = row.get("value");
+        map.insert(key, val);
+    }
+
+    Ok(HttpResponse::Ok().json(ApiResponse::success(map, "Barcha sozlamalar")))
+}
+
+/// POST /api/v1/admin/settings
+pub async fn update_settings(
+    pool: web::Data<PgPool>,
+    _admin: AuthenticatedAdmin,
+    dto: web::Json<UpdateSettingsDto>,
+) -> Result<HttpResponse, AppError> {
+    if let Some(ref site_name) = dto.site_name {
+        sqlx::query(
+            "INSERT INTO settings (key, value, description, is_public)
+             VALUES ('site_name', $1, 'Platformaning rasmiy nomi', TRUE)
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()"
+        )
+        .bind(serde_json::json!(site_name))
+        .execute(pool.get_ref())
+        .await?;
+    }
+
+    if let Some(maintenance_mode) = dto.maintenance_mode {
+        sqlx::query(
+            "INSERT INTO settings (key, value, description, is_public)
+             VALUES ('maintenance_mode', $1, 'Profilaktika rejimi holati', TRUE)
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()"
+        )
+        .bind(serde_json::json!(maintenance_mode))
+        .execute(pool.get_ref())
+        .await?;
+    }
+
+    Ok(HttpResponse::Ok().json(ApiResponse::success((), "Sozlamalar yangilandi")))
+}
