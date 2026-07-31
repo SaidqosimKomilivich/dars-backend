@@ -1,4 +1,4 @@
-FROM rust:1.97.1-bookworm as builder
+FROM rust:1.97.1-bookworm AS builder
 WORKDIR /app
 
 # Copy manifest first to cache dependencies
