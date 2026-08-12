@@ -14,6 +14,7 @@ pub struct UpdateSettingsDto {
     pub maintenance_mode: Option<bool>,
     pub about_page: Option<serde_json::Value>,
     pub contact_page: Option<serde_json::Value>,
+    pub social_links: Option<serde_json::Value>,
 }
 
 /// GET /api/v1/public/settings
@@ -101,6 +102,17 @@ pub async fn update_settings(
              ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()"
         )
         .bind(contact_page)
+        .execute(pool.get_ref())
+        .await?;
+    }
+
+    if let Some(ref social_links) = dto.social_links {
+        sqlx::query(
+            "INSERT INTO settings (key, value, description, is_public)
+             VALUES ('social_links', $1, 'Ijtimoiy tarmoqlar havolalari', TRUE)
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()"
+        )
+        .bind(social_links)
         .execute(pool.get_ref())
         .await?;
     }
