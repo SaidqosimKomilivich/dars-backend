@@ -12,6 +12,8 @@ use crate::{
 pub struct UpdateSettingsDto {
     pub site_name: Option<String>,
     pub maintenance_mode: Option<bool>,
+    pub about_page: Option<serde_json::Value>,
+    pub contact_page: Option<serde_json::Value>,
 }
 
 /// GET /api/v1/public/settings
@@ -77,6 +79,28 @@ pub async fn update_settings(
              ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()"
         )
         .bind(serde_json::json!(maintenance_mode))
+        .execute(pool.get_ref())
+        .await?;
+    }
+
+    if let Some(ref about_page) = dto.about_page {
+        sqlx::query(
+            "INSERT INTO settings (key, value, description, is_public)
+             VALUES ('about_page', $1, 'Biz haqimizda sahifasi kontenti', TRUE)
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()"
+        )
+        .bind(about_page)
+        .execute(pool.get_ref())
+        .await?;
+    }
+
+    if let Some(ref contact_page) = dto.contact_page {
+        sqlx::query(
+            "INSERT INTO settings (key, value, description, is_public)
+             VALUES ('contact_page', $1, 'Aloqa ma''lumotlari', TRUE)
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()"
+        )
+        .bind(contact_page)
         .execute(pool.get_ref())
         .await?;
     }
